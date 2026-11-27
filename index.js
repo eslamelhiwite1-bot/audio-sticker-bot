@@ -13,6 +13,7 @@ import makeWASocket, {
   fetchLatestBaileysVersion,
 } from 'baileys'
 import pino from 'pino'
+import fs from 'node:fs'
 import { HttpsProxyAgent } from 'https-proxy-agent'
 import { config } from './config.js'
 import {
@@ -78,13 +79,18 @@ async function startBot() {
     if (!config.pairingNumber) {
       console.log('⚠️  Put your WhatsApp number in config.js (pairingNumber) first, then run again.')
     } else {
-      setTimeout(async () => {
+      const requestCode = async (attempt) => {
         try {
           const code = await sock.requestPairingCode(config.pairingNumber)
           console.log('\n🔑 Pairing code:', code)
           console.log('WhatsApp → Linked devices → Link with phone number → enter this code\n')
-        } catch (e) { console.error('Pairing failed:', e?.message || e) }
-      }, 3000)
+        } catch (e) {
+          console.error('Pairing failed (attempt ' + attempt + '):', e?.message || e)
+          try { fs.appendFileSync('/tmp/pair.log', new Date().toISOString() + ' attempt ' + attempt + ': ' + (e?.message || e) + ' ' + JSON.stringify(e?.output || {}) + '\n') } catch {}
+          if (attempt < 40 && !sock.authState.creds.registered) setTimeout(() => requestCode(attempt + 1), 6000)
+        }
+      }
+      setTimeout(() => requestCode(1), 6000)
     }
   }
 
