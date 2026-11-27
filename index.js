@@ -196,4 +196,13 @@ async function handleMessage(sock, msg) {
   }
 }
 
+// Minimal HTTP server so the platform health check on PORT (default 3000)
+// passes and the container is not restarted. Serves a tiny status page.
+import http from 'node:http'
+const PORT = Number(process.env.PORT || 3000)
+http.createServer((req, res) => {
+  res.writeHead(200, { 'content-type': 'text/plain' })
+  res.end('audio-sticker-bot ok')
+}).listen(PORT, '0.0.0.0', () => console.log('HTTP health server on :' + PORT))
+
 startBot()
